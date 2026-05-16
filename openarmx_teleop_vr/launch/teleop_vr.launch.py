@@ -25,7 +25,7 @@ def generate_launch_description():
     urdf_path_arg = DeclareLaunchArgument(
         'urdf_path',
         default_value=PathJoinSubstitution([
-            FindPackageShare('openarmx_description'),
+            FindPackageShare('openarm_description'),
             'urdf',
             'robot',
             'openarmx_robot.urdf'

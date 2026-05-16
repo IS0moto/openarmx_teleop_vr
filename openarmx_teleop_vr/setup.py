@@ -24,6 +24,7 @@ setup(
     entry_points={
         'console_scripts': [
             'openarmx_teleop_vr_node = openarmx_teleop_vr.openarmx_teleop_vr_node:main',
+            'openarm_vr_bridge = openarmx_teleop_vr.openarm_vr_bridge:main',
         ],
     },
     scripts=[],

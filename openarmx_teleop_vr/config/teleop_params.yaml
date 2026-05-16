@@ -65,8 +65,8 @@ openarmx_teleop_vr_node:
     absolute_button_y_topic: "/vr/left/button_y"
 
     # Command output topics
-    left_cmd_topic: "/left_forward_position_controller/commands"
-    right_cmd_topic: "/right_forward_position_controller/commands"
+    left_cmd_topic: "/left_joint_trajectory_controller/joint_trajectory"
+    right_cmd_topic: "/right_joint_trajectory_controller/joint_trajectory"
 
     # Calibration parameters
     body_anchor_offset: [0.0, -0.18, 0.08]  # Offset from head to body anchor
