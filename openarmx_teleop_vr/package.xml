@@ -3,15 +3,19 @@
 <package format="3">
   <name>openarmx_teleop_vr</name>
   <version>0.1.0</version>
-  <description>VR teleoperation for OpenArmX using Pinocchio IK solver</description>
+  <description>VR teleoperation for OpenArm using MoveIt IK</description>
   <maintainer email="your_email@example.com">OpenArmX Team</maintainer>
   <license>MIT</license>
 
   <depend>rclpy</depend>
+  <depend>builtin_interfaces</depend>
   <depend>geometry_msgs</depend>
+  <depend>moveit_msgs</depend>
+  <depend>python3-numpy</depend>
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
-  <depend>openarmx_description</depend>
+  <depend>tf2_ros</depend>
+  <depend>trajectory_msgs</depend>
 
   <export>
     <build_type>ament_python</build_type>

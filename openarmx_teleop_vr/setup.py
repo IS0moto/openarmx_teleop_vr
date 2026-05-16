@@ -19,7 +19,7 @@ setup(
     zip_safe=True,
     maintainer='OpenArmX Team',
     maintainer_email='your_email@example.com',
-    description='VR teleoperation for OpenArmX using Pinocchio IK solver',
+    description='VR teleoperation for OpenArm using MoveIt IK',
     license='MIT',
     entry_points={
         'console_scripts': [

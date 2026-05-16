@@ -1,77 +1,73 @@
 openarmx_teleop_vr_node:
   ros__parameters:
-    # URDF path is injected by launch by default; leave empty for portable deployments.
-    urdf_path: ""
+    base_frame: "openarm_body_link0"
+    left_ee_frame: "openarm_left_hand"
+    right_ee_frame: "openarm_right_hand"
 
-    # Control parameters
-    control_rate: 100.0  # Hz
-    grip_threshold: 0.5  # Grip value to activate control
-    max_step_deg_joint1: 4.0
-    max_step_deg_joint2: 4.0
-    max_step_deg_joint3: 4.0
-    max_step_deg_joint4: 4.0
-    max_step_deg_joint5: 4.0
-    max_step_deg_joint6: 4.0
-    max_step_deg_joint7: 4.0
+    left_moveit_group: "left_arm"
+    right_moveit_group: "right_arm"
+    ik_service_name: "/compute_ik"
+    ik_timeout_sec: 0.05
 
-    # fast_max_step_deg_joint1: 10.0
-    # fast_max_step_deg_joint2: 10.0
-    # fast_max_step_deg_joint3: 10.0
-    # fast_max_step_deg_joint4: 10.0
-    # fast_max_step_deg_joint5: 10.0
-    # fast_max_step_deg_joint6: 10.0
-    # fast_max_step_deg_joint7: 10.0
-    fast_max_step_deg_joint1: 20.0
-    fast_max_step_deg_joint2: 16.0
-    fast_max_step_deg_joint3: 12.0
-    fast_max_step_deg_joint4: 12.0
-    fast_max_step_deg_joint5: 14.0
-    fast_max_step_deg_joint6: 8.0
-    fast_max_step_deg_joint7: 12.0
+    left_cmd_topic: "/left_joint_trajectory_controller/joint_trajectory"
+    right_cmd_topic: "/right_joint_trajectory_controller/joint_trajectory"
+    trajectory_time_from_start_sec: 0.1
 
-    # step_limit_enable_threshold_deg_joint1: 4.0
-    # step_limit_enable_threshold_deg_joint2: 4.0
-    # step_limit_enable_threshold_deg_joint3: 4.0
-    # step_limit_enable_threshold_deg_joint4: 5.0
-    # step_limit_enable_threshold_deg_joint5: 9.0
-    # step_limit_enable_threshold_deg_joint6: 4.0
-    # step_limit_enable_threshold_deg_joint7: 5.0
+    left_arm_joint_names:
+      - openarm_left_joint1
+      - openarm_left_joint2
+      - openarm_left_joint3
+      - openarm_left_joint4
+      - openarm_left_joint5
+      - openarm_left_joint6
+      - openarm_left_joint7
 
-    step_limit_enable_threshold_deg_joint1: 20.0
-    step_limit_enable_threshold_deg_joint2: 16.0
-    step_limit_enable_threshold_deg_joint3: 12.0
-    step_limit_enable_threshold_deg_joint4: 12.0
-    step_limit_enable_threshold_deg_joint5: 14.0
-    step_limit_enable_threshold_deg_joint6: 8.0
-    step_limit_enable_threshold_deg_joint7: 12.0
-    button_motion_step_deg: 0.5  # Independent compensation step for button-triggered motions
-    button_motion_done_tolerance_deg: 1.0  # Finish tolerance for button-triggered motions
+    right_arm_joint_names:
+      - openarm_right_joint1
+      - openarm_right_joint2
+      - openarm_right_joint3
+      - openarm_right_joint4
+      - openarm_right_joint5
+      - openarm_right_joint6
+      - openarm_right_joint7
 
-    # VR input topics
     vr_head_topic: "/vr/head/pose"
-    vr_left_pose_topic: "/vr/left/pose_absolute"
-    vr_right_pose_topic: "/vr/right/pose_absolute"
+    vr_left_pose_topic: "/vr/left/pose_relative"
+    vr_right_pose_topic: "/vr/right/pose_relative"
     vr_left_grip_topic: "/vr/left/grip"
     vr_right_grip_topic: "/vr/right/grip"
     vr_left_trigger_topic: "/vr/left/trigger"
     vr_right_trigger_topic: "/vr/right/trigger"
-    vr_calibrate_topic: "/vr/calibrate_done"
-    vr_control_mode_topic: "/vr/control_mode"
-    vr_rate_topic: "/vr/rate"
-    button_b_topic: "/pico_right_controller/button_b"
-    button_y_topic: "/pico_left_controller/button_y"
+    absolute_button_a_topic: "/vr/right/button_a"
     absolute_button_b_topic: "/vr/right/button_b"
     absolute_button_x_topic: "/vr/left/button_x"
     absolute_button_y_topic: "/vr/left/button_y"
 
-    # Command output topics
-    left_cmd_topic: "/left_joint_trajectory_controller/joint_trajectory"
-    right_cmd_topic: "/right_joint_trajectory_controller/joint_trajectory"
+    grip_threshold: 0.5
+    position_scale: 1.0
+    position_scale_xyz: [1.0, 1.0, 1.0]
+    # Keep the robot EE orientation captured at grip time. Translation remains active.
+    rotation_scale: 0.5
+    max_joint_step_rad: 0.05
+    teleop_rate_hz: 20.0
+    enable_gripper: false
 
-    # Calibration parameters
-    body_anchor_offset: [0.0, -0.18, 0.08]  # Offset from head to body anchor
-    position_scale_xyz: [1.0, 1.0, 0.9]  # Scale factors for x, y, z
+    # VR -> robot translation mapping. Orientation can be tuned separately.
     left_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
     right_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
-    left_orientation_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
-    right_orientation_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    left_orientation_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0]
+    right_orientation_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0]
+    orientation_mapping_method: "rotvec"
+    orientation_delta_frame: "local"
+    # Hand-local orientation axes. X was observed inverted; keep all axes active
+    # so Y/Z can be tuned without suppressing their motion.
+    left_orientation_rotvec_scale: [-1.0, -1.0, 1.0]
+    right_orientation_rotvec_scale: [-1.0, -1.0, 1.0]
+    left_invert_rotation: false
+    right_invert_rotation: false
+
+    home_left_joint_positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    home_right_joint_positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    hands_up_left_joint_positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    hands_up_right_joint_positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    button_motion_tolerance_rad: 0.02
