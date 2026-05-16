@@ -21,6 +21,7 @@ class MoveItIKBackend:
         *,
         ik_service_name: str = "/compute_ik",
         ik_timeout_sec: float = 0.05,
+        avoid_collisions: bool = True,
     ):
         self.node = node
         self.left_group = left_group
@@ -30,6 +31,7 @@ class MoveItIKBackend:
         self.left_joint_names = list(left_joint_names)
         self.right_joint_names = list(right_joint_names)
         self.ik_timeout_sec = float(ik_timeout_sec)
+        self.avoid_collisions = bool(avoid_collisions)
         self.client = node.create_client(GetPositionIK, ik_service_name, callback_group=node.cb_group)
         if not self.client.wait_for_service(timeout_sec=1.0):
             node.get_logger().warn(f"MoveIt IK service {ik_service_name} is not available yet")
@@ -73,7 +75,7 @@ class MoveItIKBackend:
         request.ik_request.pose_stamped = target_pose_stamped
         request.ik_request.robot_state.joint_state = current_joint_state
         request.ik_request.timeout = self._duration_msg(self.ik_timeout_sec)
-        request.ik_request.avoid_collisions = False
+        request.ik_request.avoid_collisions = self.avoid_collisions
 
         future = self.client.call_async(request)
         deadline = time.monotonic() + max(0.1, self.ik_timeout_sec + 0.25)

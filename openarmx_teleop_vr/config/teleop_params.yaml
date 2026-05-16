@@ -8,6 +8,7 @@ openarmx_teleop_vr_node:
     right_moveit_group: "right_arm"
     ik_service_name: "/compute_ik"
     ik_timeout_sec: 0.05
+    enable_collision_aware_ik: true
 
     left_cmd_topic: "/left_joint_trajectory_controller/joint_trajectory"
     right_cmd_topic: "/right_joint_trajectory_controller/joint_trajectory"
@@ -50,13 +51,51 @@ openarmx_teleop_vr_node:
     rotation_scale: 0.5
     max_joint_step_rad: 0.05
     teleop_rate_hz: 20.0
-    enable_gripper: false
+    enable_gripper: true
+    left_gripper_action_name: "/left_gripper_controller/gripper_cmd"
+    right_gripper_action_name: "/right_gripper_controller/gripper_cmd"
+    gripper_open_position: 0.044
+    gripper_closed_position: 0.0
+    gripper_max_effort: 333.0
+    gripper_command_rate_hz: 20.0
+    gripper_command_position_tolerance: 0.001
 
-    # VR -> robot translation mapping. Orientation can be tuned separately.
-    left_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
-    right_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
-    left_orientation_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0]
-    right_orientation_axis_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0]
+    # Runtime safety gates for real hardware operation.
+    enable_input_safety: true
+    max_vr_pose_age_sec: 0.25
+    max_trigger_age_sec: 0.5
+    max_joint_state_age_sec: 0.5
+    max_vr_linear_velocity_mps: 5.0
+    # 0.0 disables acceleration rejection; Quest/controller pose can be jittery.
+    max_vr_linear_accel_mps2: 0.0
+    enable_vr_debug_markers: true
+    vr_left_debug_marker_topic: "/debug/vr/left_controller_axes"
+    vr_right_debug_marker_topic: "/debug/vr/right_controller_axes"
+    vr_debug_axis_length: 0.15
+    vr_debug_axis_radius: 0.01
+    vr_normalize_input_pose: true
+    # Raw VR/OpenXR appears to be +X right, +Y up, +Z backward.
+    # Normalize it to ROS/RViz axes: +X forward, +Y left, +Z up.
+    vr_input_position_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    vr_input_orientation_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    workspace_min_xyz: [-1.0, -1.0, -0.2]
+    workspace_max_xyz: [1.0, 1.0, 1.2]
+    workspace_violation_behavior: "reject"
+    require_arm_controller_subscribers: true
+
+    left_joint_lower_limits: [-3.490659, -3.316125, -1.570796, 0.0, -1.570796, -0.785398, -1.570796]
+    left_joint_upper_limits: [1.396263, 0.174533, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
+    right_joint_lower_limits: [-1.396263, -0.174533, -1.570796, 0.0, -1.570796, -0.785398, -1.570796]
+    right_joint_upper_limits: [3.490659, 3.316125, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
+    joint_limit_margin_rad: 0.10
+    joint_limit_stop_margin_rad: 0.0
+    joint_limit_min_step_scale: 0.1
+
+    # VR pose is already normalized to ROS/RViz axes; keep translation direct.
+    left_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    right_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    left_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
+    right_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
     orientation_mapping_method: "rotvec"
     orientation_delta_frame: "local"
     # Hand-local orientation axes. X was observed inverted; keep all axes active
