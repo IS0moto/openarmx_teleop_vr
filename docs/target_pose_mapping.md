@@ -82,7 +82,6 @@ q_delta = inv(anchor_vr_q) * current_vr_q
 
 ```yaml
 orientation_mapping_method: "rotvec"
-orientation_delta_frame: "local"
 rotation_scale: 0.5
 left_orientation_rotvec_scale: [-1.0, -1.0, 1.0]
 right_orientation_rotvec_scale: [-1.0, -1.0, 1.0]

@@ -103,7 +103,6 @@ openarmx_teleop_vr_node:
     left_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
     right_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
     orientation_mapping_method: "rotvec"
-    orientation_delta_frame: "local"
     # Hand-local orientation axes. X was observed inverted; keep all axes active
     # so Y/Z can be tuned without suppressing their motion.
     left_orientation_rotvec_scale: [-1.0, -1.0, 1.0]
