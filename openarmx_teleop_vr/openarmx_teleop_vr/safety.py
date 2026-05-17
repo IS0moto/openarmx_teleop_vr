@@ -57,14 +57,15 @@ def enforce_joint_limits(
     if np.any(target_array < lower_array) or np.any(target_array > upper_array):
         return [], False, "IK solution exceeds hard joint limits"
 
-    distance_to_limit = np.minimum(target_array - lower_array, upper_array - target_array)
     stop_margin = max(0.0, float(stop_margin_rad))
-    margin = max(float(margin_rad), stop_margin, 1e-9)
+    slowdown_margin = max(0.0, float(margin_rad), stop_margin)
     scale = 1.0
-    near_limit = distance_to_limit < margin
-    if np.any(near_limit):
-        scale = float(np.min(distance_to_limit[near_limit] / margin))
-        scale = max(float(min_scale), min(1.0, scale))
+    distance_to_limit = np.minimum(target_array - lower_array, upper_array - target_array)
+    if slowdown_margin > 0.0:
+        near_limit = distance_to_limit < slowdown_margin
+        if np.any(near_limit):
+            scale = float(np.min(distance_to_limit[near_limit] / slowdown_margin))
+            scale = max(float(min_scale), min(1.0, scale))
 
     max_step = abs(float(base_max_step_rad)) * scale
     limited = limit_joint_step(target_array, reference_array, max_step)

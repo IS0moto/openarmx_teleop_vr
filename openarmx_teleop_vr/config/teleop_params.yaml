@@ -1,5 +1,6 @@
 openarmx_teleop_vr_node:
   ros__parameters:
+    teleop_mapping_mode: "hmd_absolute"  # relative | hmd_absolute
     base_frame: "openarm_body_link0"
     left_ee_frame: "openarm_left_hand"
     right_ee_frame: "openarm_right_hand"
@@ -44,6 +45,47 @@ openarmx_teleop_vr_node:
     absolute_button_x_topic: "/vr/left/button_x"
     absolute_button_y_topic: "/vr/left/button_y"
 
+    hmd_absolute:
+      require_grip: true
+      recapture_on_grip_start: false
+      # Calibration assumes the robot is in its home posture and the operator
+      # mirrors that straight-arms-down posture before pressing right A.
+      require_home_pose_for_calibration: true
+      home_calibration_tolerance_rad: 0.15
+      left_pose_topic: "/vr/left/pose_absolute"
+      right_pose_topic: "/vr/right/pose_absolute"
+      robot_base_frame: "openarm_body_link0"
+      left_ee_frame: "openarm_left_hand"
+      right_ee_frame: "openarm_right_hand"
+      use_head_yaw_only: true
+      body_anchor_offset: [0.0, -0.18, 0.08]
+      # arm_vector maps the HMD/body-frame shoulder->controller vector to
+      # robot shoulder->EE direction. This uses the home calibration posture
+      # more strongly than simple XYZ delta mapping.
+      position_mapping_mode: "arm_vector"  # arm_vector | calibrated_delta
+      use_calibrated_controller_origin: true
+      left_shoulder_body_offset: [0.0, 0.18, 0.0]
+      right_shoulder_body_offset: [0.0, -0.18, 0.0]
+      left_robot_arm_reach_m: 0.55
+      right_robot_arm_reach_m: 0.55
+      use_controller_arm_length_ratio: true
+      arm_length_ratio_limits: [0.65, 1.15]
+      left_hand_body_offset: [0.25, 0.25, -0.25]
+      right_hand_body_offset: [0.25, -0.25, -0.25]
+      position_scale_xyz: [1.0, 1.0, 0.9]
+      # Reflect VR controller orientation as a delta from the calibration posture.
+      # Start below 1.0 to avoid aggressive wrist/IK jumps; increase toward 1.0 after tuning.
+      orientation_mode: "controller_delta"  # keep_current | controller_delta | controller_absolute
+      rotation_scale: 0.5
+      body_frame_debug_topic: "/debug/hmd_absolute/body_frame"
+      left_target_debug_topic: "/debug/hmd_absolute/left_target_pose"
+      right_target_debug_topic: "/debug/hmd_absolute/right_target_pose"
+      left_controller_body_debug_topic: "/debug/hmd_absolute/left_controller_body_pose"
+      right_controller_body_debug_topic: "/debug/hmd_absolute/right_controller_body_pose"
+
+    moveit_ik:
+      seed_policy: "last_command"  # current_joint_state | last_command | home
+
     grip_threshold: 0.5
     position_scale: 1.0
     position_scale_xyz: [1.0, 1.0, 1.0]
@@ -75,6 +117,8 @@ openarmx_teleop_vr_node:
     vr_debug_axis_radius: 0.01
     vr_normalize_input_pose: true
     # Raw VR/OpenXR appears to be +X right, +Y up, +Z backward.
+    # With the current 256-byte OVR2 packet, /vr/*/pose_relative already uses
+    # the sender's HMD-yaw frame, but keeps these same OpenXR axis directions.
     # Normalize it to ROS/RViz axes: +X forward, +Y left, +Z up.
     vr_input_position_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
     vr_input_orientation_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
@@ -87,7 +131,9 @@ openarmx_teleop_vr_node:
     left_joint_upper_limits: [1.396263, 0.174533, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
     right_joint_lower_limits: [-1.396263, -0.174533, -1.570796, 0.0, -1.570796, -0.785398, -1.570796]
     right_joint_upper_limits: [3.490659, 3.316125, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
-    joint_limit_margin_rad: 0.10
+    # 0.0 disables near-limit slowdown while preserving hard joint-limit rejection.
+    # Increase this, e.g. 0.03-0.10, if you want commands to slow before hard limits.
+    joint_limit_margin_rad: 0.0
     joint_limit_stop_margin_rad: 0.0
     joint_limit_min_step_scale: 0.1
 
