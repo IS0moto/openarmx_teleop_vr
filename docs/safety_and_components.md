@@ -9,7 +9,6 @@
 主な責務:
 
 - VR topic を購読
-- relative / hmd absolute mapping を選択
 - target `PoseStamped` を生成
 - MoveIt `/compute_ik` を呼ぶ
 - joint command に safety filter をかける
@@ -22,47 +21,24 @@
 
 ```yaml
 grip_threshold: 0.5
-hmd_absolute.require_grip: true
 ```
 
 動作:
 
 - grip <= threshold: その腕の command update は停止
-- grip > threshold: mapping と IK を実行
+- grip > threshold: anchor capture、mapping、IK を実行
 - grip release: anchor をクリア
-
-Relative mode では grip 開始時に relative anchor を取ります。
-
-HMD absolute mode では、デフォルトで `recapture_on_grip_start: false` です。これは、home calibration で得た腕ベクトルを有効に使うためです。
 
 ## Button Operations
 
-| Button | Mode | 動作 |
-|---|---|---|
-| Right A | `hmd_absolute` | HMD absolute calibration |
-| Right A | `relative` | relative anchors clear |
-| Right B | both | home joint motion request |
-| Left X | both | anchors clear |
-| Left Y | both | hands-up joint motion request |
+| Button | 動作 |
+|---|---|
+| Right A | anchors clear |
+| Right B | home joint motion request |
+| Left X | anchors clear |
+| Left Y | hands-up joint motion request |
 
 Home / hands-up motion は grip 入力が入るとキャンセルされます。
-
-## HMD Absolute Calibration Safety
-
-現在の HMD absolute calibration は home posture 前提です。
-
-```yaml
-hmd_absolute:
-  require_home_pose_for_calibration: true
-  home_calibration_tolerance_rad: 0.15
-```
-
-A button を押した時に、現在の `/joint_states` が `home_left_joint_positions` / `home_right_joint_positions` に十分近いか確認します。
-
-条件を満たさない場合:
-
-- calibration は実行しない
-- warning を出す
 
 ## Input Pose Validation
 
@@ -90,7 +66,6 @@ max_vr_linear_accel_mps2: 0.0
 次の入力が古い場合、command update を止めます。
 
 - `/joint_states`
-- `/vr/head/pose`
 - controller pose
 - trigger input
 
@@ -178,7 +153,7 @@ IK solution はそのまま publish せず、joint safety filter を通します
 
 ```yaml
 max_joint_step_rad: 0.05
-joint_limit_margin_rad: 0.10
+joint_limit_margin_rad: 0.0
 joint_limit_stop_margin_rad: 0.0
 joint_limit_min_step_scale: 0.1
 ```
@@ -186,7 +161,7 @@ joint_limit_min_step_scale: 0.1
 処理:
 
 1. hard joint limit 外の IK solution は reject
-2. joint limit に近いほど step size を小さくする
+2. `joint_limit_margin_rad` が 0 より大きい場合、joint limit に近いほど step size を小さくする
 3. 1周期あたりの joint step を `max_joint_step_rad` 以内に制限
 4. limit 内に clamp して publish
 
@@ -244,42 +219,15 @@ Trigger mapping:
 position = open_position + trigger * (closed_position - open_position)
 ```
 
-設定:
-
-```yaml
-enable_gripper: true
-gripper_open_position: 0.044
-gripper_closed_position: 0.0
-gripper_max_effort: 333.0
-gripper_command_rate_hz: 20.0
-gripper_command_position_tolerance: 0.001
-```
-
-Gripper action server が未接続の場合は warning を出し、arm command とは独立して動作します。
-
 ## Debug Topics
 
-### HMD Absolute Debug
-
-```text
-/debug/hmd_absolute/body_frame
-/debug/hmd_absolute/left_target_pose
-/debug/hmd_absolute/right_target_pose
-/debug/hmd_absolute/left_controller_body_pose
-/debug/hmd_absolute/right_controller_body_pose
-```
-
-すべて `geometry_msgs/PoseStamped` です。
-
-### Controller Axis Markers
+Controller の X/Y/Z 軸は RViz 上に marker として表示できます。
 
 ```yaml
 enable_vr_debug_markers: true
 vr_left_debug_marker_topic: "/debug/vr/left_controller_axes"
 vr_right_debug_marker_topic: "/debug/vr/right_controller_axes"
 ```
-
-`visualization_msgs/MarkerArray` で controller の X/Y/Z 軸を RViz 上に表示します。
 
 ## Configuration File
 
@@ -289,21 +237,8 @@ vr_right_debug_marker_topic: "/debug/vr/right_controller_axes"
 openarmx_teleop_vr/config/teleop_params.yaml
 ```
 
-Launch:
-
-```bash
-ros2 launch openarmx_teleop_vr teleop_vr.launch.py
-```
-
 Bridge も同時に起動する場合:
 
 ```bash
 ros2 launch openarmx_teleop_vr openarm_teleop.launch.py
-```
-
-Mode を変える場合は、`teleop_params.yaml` を編集するか、別の YAML を用意して `config_file` で渡します。
-
-```bash
-ros2 launch openarmx_teleop_vr openarm_teleop.launch.py \
-  config_file:=/path/to/teleop_params_relative.yaml
 ```

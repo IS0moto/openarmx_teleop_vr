@@ -41,10 +41,8 @@ constexpr std::size_t kMaxDatagramSize = 512;
 enum HandIndex { LEFT = 0, RIGHT = 1, HAND_COUNT = 2 };
 enum PacketKind {
   RELATIVE_HAND = 0,
-  ABSOLUTE_HAND = 1,
-  HEAD = 2,
-  MODE = 3,
-  CALIBRATE_DONE = 4,
+  MODE = 1,
+  CALIBRATE_DONE = 2,
 };
 
 struct PoseSample {
@@ -91,33 +89,10 @@ class PoseBridgeNode : public rclcpp::Node {
         declare_parameter<std::string>("left_pose_topic", "/pico_left_controller/pose");
     pose_topics_[RIGHT] =
         declare_parameter<std::string>("right_pose_topic", "/pico_right_controller/pose");
-    absolute_pose_topics_[LEFT] = declare_parameter<std::string>(
-        "left_absolute_pose_topic", "/vr/left/pose_absolute");
-    absolute_pose_topics_[RIGHT] = declare_parameter<std::string>(
-        "right_absolute_pose_topic", "/vr/right/pose_absolute");
-    head_pose_topic_ = declare_parameter<std::string>("head_pose_topic", "/vr/head/pose");
     control_mode_topic_ = declare_parameter<std::string>(
         "control_mode_topic", "/vr/control_mode");
     calibrate_done_topic_ = declare_parameter<std::string>(
         "calibrate_done_topic", "/vr/calibrate_done");
-    absolute_trigger_topics_[LEFT] = declare_parameter<std::string>(
-        "left_absolute_trigger_topic", "/vr/left/trigger");
-    absolute_trigger_topics_[RIGHT] = declare_parameter<std::string>(
-        "right_absolute_trigger_topic", "/vr/right/trigger");
-    absolute_grip_topics_[LEFT] = declare_parameter<std::string>(
-        "left_absolute_grip_topic", "/vr/left/grip");
-    absolute_grip_topics_[RIGHT] = declare_parameter<std::string>(
-        "right_absolute_grip_topic", "/vr/right/grip");
-    absolute_button_a_topic_ = declare_parameter<std::string>(
-        "absolute_button_a_topic", "/vr/right/button_a");
-    absolute_button_b_topic_ = declare_parameter<std::string>(
-        "absolute_button_b_topic", "/vr/right/button_b");
-    absolute_button_x_topic_ = declare_parameter<std::string>(
-        "absolute_button_x_topic", "/vr/left/button_x");
-    absolute_button_y_topic_ = declare_parameter<std::string>(
-        "absolute_button_y_topic", "/vr/left/button_y");
-    absolute_rate_topic_ = declare_parameter<std::string>(
-        "absolute_rate_topic", "/vr/rate");
     trigger_topics_[LEFT] =
         declare_parameter<std::string>("left_trigger_topic", "/pico_left_controller/trigger");
     trigger_topics_[RIGHT] =
@@ -128,7 +103,7 @@ class PoseBridgeNode : public rclcpp::Node {
     button_b_topic_ = declare_parameter<std::string>("button_b_topic", "pico_right_controller/button_b");
     button_x_topic_ = declare_parameter<std::string>("button_x_topic", "pico_left_controller/button_x");
     button_y_topic_ = declare_parameter<std::string>("button_y_topic", "pico_left_controller/button_y");
-    // Use absolute topic names by default so they appear as /pico_* instead of being prefixed by the node name
+    // Use fully qualified topic names by default so they appear as /pico_* instead of being prefixed by the node name
     rate_topics_[LEFT] = declare_parameter<std::string>("left_rate_topic", "/pico_left_controller/rate");
     rate_topics_[RIGHT] = declare_parameter<std::string>("right_rate_topic", "/pico_right_controller/rate");
     RCLCPP_INFO(get_logger(), "DEBUG: Rate topics - LEFT: '%s', RIGHT: '%s'", 
@@ -139,16 +114,10 @@ class PoseBridgeNode : public rclcpp::Node {
     for (int i = 0; i < HAND_COUNT; ++i) {
       // 仅发布位姿（位置 + 四元数）、扳机，不再发布欧拉角 rpy
       pose_publishers_[i] = create_publisher<geometry_msgs::msg::PoseStamped>(pose_topics_[i], 10);
-      absolute_pose_publishers_[i] =
-          create_publisher<geometry_msgs::msg::PoseStamped>(absolute_pose_topics_[i], 10);
       trigger_publishers_[i] =
           create_publisher<std_msgs::msg::Float32>(trigger_topics_[i], 10);
-      absolute_trigger_publishers_[i] =
-          create_publisher<std_msgs::msg::Float32>(absolute_trigger_topics_[i], 10);
       grip_publishers_[i] =
           create_publisher<std_msgs::msg::Float32>(grip_topics_[i], 10);
-      absolute_grip_publishers_[i] =
-          create_publisher<std_msgs::msg::Float32>(absolute_grip_topics_[i], 10);
       RCLCPP_INFO(get_logger(), "DEBUG: Creating rate publisher for '%s'", rate_topics_[i].c_str());
       rate_publishers_[i] = create_publisher<std_msgs::msg::Float32>(rate_topics_[i], 10);
       // 检查是否创建成功
@@ -158,26 +127,14 @@ class PoseBridgeNode : public rclcpp::Node {
         RCLCPP_ERROR(get_logger(), "DEBUG: ✗ Rate publisher creation FAILED!");
     }
 }
-    head_pose_publisher_ =
-        create_publisher<geometry_msgs::msg::PoseStamped>(head_pose_topic_, 10);
     control_mode_publisher_ =
         create_publisher<std_msgs::msg::String>(control_mode_topic_, 10);
     calibrate_done_publisher_ =
         create_publisher<std_msgs::msg::Bool>(calibrate_done_topic_, 10);
-    absolute_rate_publisher_ =
-        create_publisher<std_msgs::msg::Float32>(absolute_rate_topic_, 10);
     button_a_publisher_ = create_publisher<std_msgs::msg::Bool>(button_a_topic_, 10);
     button_b_publisher_ = create_publisher<std_msgs::msg::Bool>(button_b_topic_, 10);
     button_x_publisher_ = create_publisher<std_msgs::msg::Bool>(button_x_topic_, 10);
     button_y_publisher_ = create_publisher<std_msgs::msg::Bool>(button_y_topic_, 10);
-    absolute_button_a_publisher_ =
-        create_publisher<std_msgs::msg::Bool>(absolute_button_a_topic_, 10);
-    absolute_button_b_publisher_ =
-        create_publisher<std_msgs::msg::Bool>(absolute_button_b_topic_, 10);
-    absolute_button_x_publisher_ =
-        create_publisher<std_msgs::msg::Bool>(absolute_button_x_topic_, 10);
-    absolute_button_y_publisher_ =
-        create_publisher<std_msgs::msg::Bool>(absolute_button_y_topic_, 10);
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 
     receiver_thread_ = std::thread(&PoseBridgeNode::receiverLoop, this);
@@ -319,23 +276,6 @@ class PoseBridgeNode : public rclcpp::Node {
       return parseHandPayload(iss, out_sample);
     }
 
-    if (stringEqualsIgnoreCase(token, "LEFT_ABS")) {
-      out_sample.kind = ABSOLUTE_HAND;
-      out_sample.hand = LEFT;
-      return parseHandPayload(iss, out_sample);
-    }
-
-    if (stringEqualsIgnoreCase(token, "RIGHT_ABS")) {
-      out_sample.kind = ABSOLUTE_HAND;
-      out_sample.hand = RIGHT;
-      return parseHandPayload(iss, out_sample);
-    }
-
-    if (stringEqualsIgnoreCase(token, "HEAD")) {
-      out_sample.kind = HEAD;
-      return parseHeadPayload(iss, out_sample);
-    }
-
     if (stringEqualsIgnoreCase(token, "MODE")) {
       out_sample.kind = MODE;
       if (!(iss >> out_sample.control_mode)) {
@@ -415,25 +355,6 @@ class PoseBridgeNode : public rclcpp::Node {
     return true;
   }
 
-  bool parseHeadPayload(std::istringstream &iss, PoseSample &out_sample) const {
-    for (double &component : out_sample.position) {
-      if (!(iss >> component)) {
-        return false;
-      }
-    }
-    for (double &component : out_sample.orientation) {
-      if (!(iss >> component)) {
-        return false;
-      }
-    }
-
-    if (!(iss >> out_sample.timestamp_ns)) {
-      out_sample.timestamp_ns = 0;
-    }
-
-    return true;
-  }
-
   geometry_msgs::msg::PoseStamped makePoseMessage(const PoseSample &sample) const {
     const rclcpp::Time stamp =
         sample.timestamp_ns > 0 ? rclcpp::Time(sample.timestamp_ns) : now();
@@ -484,38 +405,6 @@ class PoseBridgeNode : public rclcpp::Node {
     }
   }
 
-  void publishAbsoluteHandInputs(const PoseSample &sample) {
-    auto trigger_msg = std_msgs::msg::Float32();
-    trigger_msg.data = static_cast<float>(sample.trigger_value);
-    absolute_trigger_publishers_[sample.hand]->publish(trigger_msg);
-
-    auto grip_msg = std_msgs::msg::Float32();
-    grip_msg.data = static_cast<float>(sample.grip_value);
-    absolute_grip_publishers_[sample.hand]->publish(grip_msg);
-
-    auto rate_msg = std_msgs::msg::Float32();
-    rate_msg.data = static_cast<float>(sample.rate);
-    absolute_rate_publisher_->publish(rate_msg);
-
-    if (sample.hand == RIGHT) {
-      auto button_a_msg = std_msgs::msg::Bool();
-      button_a_msg.data = sample.button_a;
-      absolute_button_a_publisher_->publish(button_a_msg);
-
-      auto button_b_msg = std_msgs::msg::Bool();
-      button_b_msg.data = sample.button_b;
-      absolute_button_b_publisher_->publish(button_b_msg);
-    } else {
-      auto button_x_msg = std_msgs::msg::Bool();
-      button_x_msg.data = sample.button_x;
-      absolute_button_x_publisher_->publish(button_x_msg);
-
-      auto button_y_msg = std_msgs::msg::Bool();
-      button_y_msg.data = sample.button_y;
-      absolute_button_y_publisher_->publish(button_y_msg);
-    }
-  }
-
   void publishHandTf(const geometry_msgs::msg::PoseStamped &pose_msg,
                      HandIndex hand) {
     if (!publish_tf_) {
@@ -534,32 +423,11 @@ class PoseBridgeNode : public rclcpp::Node {
 
   void publishSample(const PoseSample &sample) {
     switch (sample.kind) {
-      case RELATIVE_HAND:
-      case ABSOLUTE_HAND: {
-        if (sample.kind == ABSOLUTE_HAND && !absolute_packet_seen_[sample.hand]) {
-          absolute_packet_seen_[sample.hand] = true;
-          RCLCPP_INFO(
-              get_logger(), "First absolute hand packet received: %s",
-              sample.hand == LEFT ? "LEFT_ABS" : "RIGHT_ABS");
-        }
+      case RELATIVE_HAND: {
         auto pose_msg = makePoseMessage(sample);
-        if (sample.kind == RELATIVE_HAND) {
-          pose_publishers_[sample.hand]->publish(pose_msg);
-          publishRelativeHandInputs(sample);
-        } else {
-          absolute_pose_publishers_[sample.hand]->publish(pose_msg);
-          publishAbsoluteHandInputs(sample);
-        }
+        pose_publishers_[sample.hand]->publish(pose_msg);
+        publishRelativeHandInputs(sample);
         publishHandTf(pose_msg, sample.hand);
-        break;
-      }
-      case HEAD: {
-        if (!head_packet_seen_) {
-          head_packet_seen_ = true;
-          RCLCPP_INFO(get_logger(), "First HEAD packet received");
-        }
-        auto pose_msg = makePoseMessage(sample);
-        head_pose_publisher_->publish(pose_msg);
         break;
       }
       case MODE: {
@@ -584,35 +452,18 @@ class PoseBridgeNode : public rclcpp::Node {
   std::string frame_id_;
   std::array<std::string, HAND_COUNT> child_frame_ids_;
   std::array<std::string, HAND_COUNT> pose_topics_;
-  std::array<std::string, HAND_COUNT> absolute_pose_topics_;
-  std::string head_pose_topic_;
   std::string control_mode_topic_;
   std::string calibrate_done_topic_;
-  std::array<std::string, HAND_COUNT> absolute_trigger_topics_;
-  std::array<std::string, HAND_COUNT> absolute_grip_topics_;
-  std::string absolute_button_a_topic_;
-  std::string absolute_button_b_topic_;
-  std::string absolute_button_x_topic_;
-  std::string absolute_button_y_topic_;
-  std::string absolute_rate_topic_;
   std::array<std::string, HAND_COUNT> trigger_topics_;
   std::array<std::string, HAND_COUNT> grip_topics_;
   std::array<rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr, HAND_COUNT>
       pose_publishers_;
-  std::array<rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr, HAND_COUNT>
-      absolute_pose_publishers_;
-  rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr head_pose_publisher_;
   std::array<rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr, HAND_COUNT>
       trigger_publishers_;
   std::array<rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr, HAND_COUNT>
-      absolute_trigger_publishers_;
-  std::array<rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr, HAND_COUNT>
       grip_publishers_;
   std::array<rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr, HAND_COUNT>
-      absolute_grip_publishers_;
-  std::array<rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr, HAND_COUNT>
       rate_publishers_;  // 添加这行
-  rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr absolute_rate_publisher_;
   std::string button_a_topic_;
   std::string button_b_topic_;
   std::string button_x_topic_;
@@ -624,14 +475,8 @@ class PoseBridgeNode : public rclcpp::Node {
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr button_b_publisher_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr button_x_publisher_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr button_y_publisher_;
-  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr absolute_button_a_publisher_;
-  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr absolute_button_b_publisher_;
-  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr absolute_button_x_publisher_;
-  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr absolute_button_y_publisher_;
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
   bool publish_tf_{true};
-  std::array<bool, HAND_COUNT> absolute_packet_seen_{{false, false}};
-  bool head_packet_seen_{false};
 
   std::thread receiver_thread_;
   std::atomic<bool> running_;

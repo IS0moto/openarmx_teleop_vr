@@ -28,17 +28,5 @@ class RelativeTeleopInputFrame:
 
 
 @dataclass
-class AbsoluteTeleopInputFrame:
-    head_pose: Optional[PoseInput] = None
-    left_pose: Optional[PoseInput] = None
-    right_pose: Optional[PoseInput] = None
-    left_grip: float = 0.0
-    right_grip: float = 0.0
-    left_trigger: float = 0.0
-    right_trigger: float = 0.0
-    mode_selected: Optional[str] = None
-
-
-@dataclass
 class TeleopConfig:
     grip_threshold: float = 0.5

@@ -10,10 +10,8 @@
 
 - [target_pose_mapping.md](target_pose_mapping.md)
   - OpenArm の目標手先 pose をどう作るか
-  - `relative`
-  - `hmd_absolute`
-  - `arm_vector`
-  - 姿勢追従 mode
+  - pose mapping
+  - 姿勢追従
 
 - [safety_and_components.md](safety_and_components.md)
   - 入力 safety
@@ -23,20 +21,16 @@
   - button operation
   - debug topic
 
-## Current Default
+## Current Configuration
 
 現在の `openarmx_teleop_vr/config/teleop_params.yaml` は、デフォルトで次の構成です。
 
 ```yaml
-teleop_mapping_mode: "hmd_absolute"
-
-hmd_absolute:
-  position_mapping_mode: "arm_vector"
-  orientation_mode: "controller_delta"
-  rotation_scale: 0.5
+vr_left_pose_topic: "/vr/left/pose"
+vr_right_pose_topic: "/vr/right/pose"
 ```
 
-つまり、位置は HMD/body frame 内の肩から controller への腕ベクトルを使い、姿勢は calibration 時の controller 姿勢からの差分を robot EE 姿勢へ反映します。
+つまり、Grip 開始時を基準にした VR controller の相対移動・相対姿勢を robot EE target に反映します。現在の 256 byte packet では、この pose は sender 側で HMD yaw-only frame に変換済みです。
 
 ## Main Runtime Flow
 
@@ -47,11 +41,8 @@ quest2_openxr_logger/openxr_relative_sender
         v
 openarm_vr_bridge
         |
-        | /vr/head/pose
-        | /vr/left/pose_relative
-        | /vr/right/pose_relative
-        | /vr/left/pose_absolute
-        | /vr/right/pose_absolute
+        | /vr/left/pose
+        | /vr/right/pose
         | /vr/*/grip, trigger, buttons
         v
 openarmx_teleop_vr_node

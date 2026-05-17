@@ -19,11 +19,8 @@ class OpenArmVRBridge(Node):
         self.frame_id = self.get_parameter('frame_id').value
         
         # ROS 2 Publishers
-        self.left_pose_pub = self.create_publisher(PoseStamped, '/vr/left/pose_relative', 10)
-        self.right_pose_pub = self.create_publisher(PoseStamped, '/vr/right/pose_relative', 10)
-        self.left_absolute_pose_pub = self.create_publisher(PoseStamped, '/vr/left/pose_absolute', 10)
-        self.right_absolute_pose_pub = self.create_publisher(PoseStamped, '/vr/right/pose_absolute', 10)
-        self.head_pose_pub = self.create_publisher(PoseStamped, '/vr/head/pose', 10)
+        self.left_pose_pub = self.create_publisher(PoseStamped, '/vr/left/pose', 10)
+        self.right_pose_pub = self.create_publisher(PoseStamped, '/vr/right/pose', 10)
         
         self.left_grip_pub = self.create_publisher(Float32, '/vr/left/grip', 10)
         self.right_grip_pub = self.create_publisher(Float32, '/vr/right/grip', 10)
@@ -62,8 +59,8 @@ class OpenArmVRBridge(Node):
         self.timer = self.create_timer(0.001, self.receive_udp)
 
         # Current VrRelativeTeleopPacketV2 from quest2_openxr_logger/include/vr_protocol.hpp.
-        # The relative ROS topics intentionally use the HMD-yaw based deltas so the IK
-        # mapper sees controller motion in the operator-facing frame instead of room/world axes.
+        # The pose topics intentionally use the HMD-yaw based deltas so the IK mapper
+        # sees controller motion in the operator-facing frame instead of room/world axes.
         self.packet_format_v2 = (
             "<IHHId "
             "3f 4f "
@@ -117,27 +114,6 @@ class OpenArmVRBridge(Node):
                 msg_r.pose.position.x, msg_r.pose.position.y, msg_r.pose.position.z = packet["right_pos"]
                 msg_r.pose.orientation.x, msg_r.pose.orientation.y, msg_r.pose.orientation.z, msg_r.pose.orientation.w = packet["right_rot"]
                 self.right_pose_pub.publish(msg_r)
-
-                msg_h = PoseStamped()
-                msg_h.header.stamp = now
-                msg_h.header.frame_id = self.frame_id
-                msg_h.pose.position.x, msg_h.pose.position.y, msg_h.pose.position.z = packet["hmd_pos"]
-                msg_h.pose.orientation.x, msg_h.pose.orientation.y, msg_h.pose.orientation.z, msg_h.pose.orientation.w = packet["hmd_rot"]
-                self.head_pose_pub.publish(msg_h)
-
-                msg_l_abs = PoseStamped()
-                msg_l_abs.header.stamp = now
-                msg_l_abs.header.frame_id = self.frame_id
-                msg_l_abs.pose.position.x, msg_l_abs.pose.position.y, msg_l_abs.pose.position.z = packet["left_abs_pos"]
-                msg_l_abs.pose.orientation.x, msg_l_abs.pose.orientation.y, msg_l_abs.pose.orientation.z, msg_l_abs.pose.orientation.w = packet["left_abs_rot"]
-                self.left_absolute_pose_pub.publish(msg_l_abs)
-
-                msg_r_abs = PoseStamped()
-                msg_r_abs.header.stamp = now
-                msg_r_abs.header.frame_id = self.frame_id
-                msg_r_abs.pose.position.x, msg_r_abs.pose.position.y, msg_r_abs.pose.position.z = packet["right_abs_pos"]
-                msg_r_abs.pose.orientation.x, msg_r_abs.pose.orientation.y, msg_r_abs.pose.orientation.z, msg_r_abs.pose.orientation.w = packet["right_abs_rot"]
-                self.right_absolute_pose_pub.publish(msg_r_abs)
 
                 # Publish Grips and Triggers
                 self.left_grip_pub.publish(Float32(data=float(packet["left_grip"])))
@@ -197,8 +173,6 @@ class OpenArmVRBridge(Node):
             "left_rot": unpacked[22:26],
             "right_pos": unpacked[45:48],
             "right_rot": unpacked[48:52],
-            "hmd_pos": unpacked[5:8],
-            "hmd_rot": unpacked[8:12],
             "left_grip": unpacked[33],
             "left_trigger": unpacked[34],
             "left_thumbstick": unpacked[35:37],
@@ -207,10 +181,6 @@ class OpenArmVRBridge(Node):
             "right_trigger": unpacked[60],
             "right_thumbstick": unpacked[61:63],
             "right_buttons": unpacked[63],
-            "left_abs_pos": unpacked[26:29],
-            "left_abs_rot": unpacked[29:33],
-            "right_abs_pos": unpacked[52:55],
-            "right_abs_rot": unpacked[55:59],
         }
 
 def main(args=None):
