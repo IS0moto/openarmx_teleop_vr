@@ -20,7 +20,6 @@ def map_relative_pose(
     orientation_axis_matrix: np.ndarray,
     orientation_rotvec_scale: Sequence[float],
     orientation_mapping_method: str,
-    orientation_delta_frame: str,
     rotation_scale: float,
     invert_rotation: bool = False,
 ) -> PoseStamped:
@@ -29,10 +28,7 @@ def map_relative_pose(
     delta_robot = np.asarray(axis_matrix, dtype=np.float64).reshape(3, 3) @ scaled_delta
     target_position = _position(anchor_robot_pose) + delta_robot
 
-    if orientation_delta_frame == "local":
-        q_delta = _quat_multiply(_quat_inverse(_orientation(anchor_vr_pose)), _orientation(current_vr_pose))
-    else:
-        q_delta = _quat_multiply(_orientation(current_vr_pose), _quat_inverse(_orientation(anchor_vr_pose)))
+    q_delta = _quat_multiply(_quat_inverse(_orientation(anchor_vr_pose)), _orientation(current_vr_pose))
     if invert_rotation:
         q_delta = _quat_inverse(q_delta)
 
@@ -46,10 +42,7 @@ def map_relative_pose(
     else:
         q_delta = _change_quat_basis(q_delta, orientation_axis_matrix)
         q_delta = _quat_slerp(np.array([0.0, 0.0, 0.0, 1.0]), q_delta, float(rotation_scale))
-    if orientation_delta_frame == "local":
-        target_orientation = _quat_multiply(_orientation(anchor_robot_pose), q_delta)
-    else:
-        target_orientation = _quat_multiply(q_delta, _orientation(anchor_robot_pose))
+    target_orientation = _quat_multiply(_orientation(anchor_robot_pose), q_delta)
 
     target = PoseStamped()
     target.header.stamp = stamp

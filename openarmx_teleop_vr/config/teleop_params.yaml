@@ -32,17 +32,19 @@ openarmx_teleop_vr_node:
       - openarm_right_joint6
       - openarm_right_joint7
 
-    vr_head_topic: "/vr/head/pose"
-    vr_left_pose_topic: "/vr/left/pose_relative"
-    vr_right_pose_topic: "/vr/right/pose_relative"
+    vr_left_pose_topic: "/vr/left/pose"
+    vr_right_pose_topic: "/vr/right/pose"
     vr_left_grip_topic: "/vr/left/grip"
     vr_right_grip_topic: "/vr/right/grip"
     vr_left_trigger_topic: "/vr/left/trigger"
     vr_right_trigger_topic: "/vr/right/trigger"
-    absolute_button_a_topic: "/vr/right/button_a"
-    absolute_button_b_topic: "/vr/right/button_b"
-    absolute_button_x_topic: "/vr/left/button_x"
-    absolute_button_y_topic: "/vr/left/button_y"
+    vr_right_button_a_topic: "/vr/right/button_a"
+    vr_right_button_b_topic: "/vr/right/button_b"
+    vr_left_button_x_topic: "/vr/left/button_x"
+    vr_left_button_y_topic: "/vr/left/button_y"
+
+    moveit_ik:
+      seed_policy: "last_command"  # current_joint_state | last_command | home
 
     grip_threshold: 0.5
     position_scale: 1.0
@@ -75,6 +77,8 @@ openarmx_teleop_vr_node:
     vr_debug_axis_radius: 0.01
     vr_normalize_input_pose: true
     # Raw VR/OpenXR appears to be +X right, +Y up, +Z backward.
+    # With the current 256-byte OVR2 packet, /vr/*/pose already uses
+    # the sender's HMD-yaw frame, but keeps these same OpenXR axis directions.
     # Normalize it to ROS/RViz axes: +X forward, +Y left, +Z up.
     vr_input_position_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
     vr_input_orientation_matrix: [0.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
@@ -87,7 +91,9 @@ openarmx_teleop_vr_node:
     left_joint_upper_limits: [1.396263, 0.174533, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
     right_joint_lower_limits: [-1.396263, -0.174533, -1.570796, 0.0, -1.570796, -0.785398, -1.570796]
     right_joint_upper_limits: [3.490659, 3.316125, 1.570796, 2.443461, 1.570796, 0.785398, 1.570796]
-    joint_limit_margin_rad: 0.10
+    # 0.0 disables near-limit slowdown while preserving hard joint-limit rejection.
+    # Increase this, e.g. 0.03-0.10, if you want commands to slow before hard limits.
+    joint_limit_margin_rad: 0.0
     joint_limit_stop_margin_rad: 0.0
     joint_limit_min_step_scale: 0.1
 
@@ -97,7 +103,6 @@ openarmx_teleop_vr_node:
     left_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
     right_orientation_axis_matrix: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0]
     orientation_mapping_method: "rotvec"
-    orientation_delta_frame: "local"
     # Hand-local orientation axes. X was observed inverted; keep all axes active
     # so Y/Z can be tuned without suppressing their motion.
     left_orientation_rotvec_scale: [-1.0, -1.0, 1.0]
