@@ -147,7 +147,7 @@ Parameters are defined in `config/teleop_params.yaml`, and can also be overridde
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `urdf_path` | Injected by launch | Robot URDF path |
-| `teleop_rate_hz` | `20.0` | Control loop frequency (Hz) |
+| `teleop_rate_hz` | `30.0` | Control loop frequency (Hz) |
 | `grip_threshold` | `0.5` | Grip enable threshold |
 | `max_step_deg` | `2.0` | Max joint step per cycle in slow mode |
 | `fast_max_step_deg` | `15.0` | Max joint step per cycle in fast mode |

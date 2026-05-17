@@ -12,7 +12,6 @@ openarmx_teleop_vr_node:
 
     left_cmd_topic: "/left_joint_trajectory_controller/joint_trajectory"
     right_cmd_topic: "/right_joint_trajectory_controller/joint_trajectory"
-    trajectory_time_from_start_sec: 0.1
 
     left_arm_joint_names:
       - openarm_left_joint1
@@ -52,7 +51,7 @@ openarmx_teleop_vr_node:
     # Keep the robot EE orientation captured at grip time. Translation remains active.
     rotation_scale: 0.5
     max_joint_step_rad: 0.05
-    teleop_rate_hz: 20.0
+    teleop_rate_hz: 30.0
     enable_gripper: true
     left_gripper_action_name: "/left_gripper_controller/gripper_cmd"
     right_gripper_action_name: "/right_gripper_controller/gripper_cmd"

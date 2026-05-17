@@ -60,7 +60,6 @@ STRING_PARAMETERS = (
 
 FLOAT_PARAMETERS = (
     'ik_timeout_sec',
-    'trajectory_time_from_start_sec',
     'grip_threshold',
     'position_scale',
     'rotation_scale',
@@ -278,6 +277,9 @@ class OpenArmTeleopVRNode(Node):
         self.hands_up_right = self._joint_list_parameter('hands_up_right_joint_positions')
 
         self.teleop_rate_hz = float(_value('teleop_rate_hz'))
+        if self.teleop_rate_hz <= 0.0:
+            raise ValueError("teleop_rate_hz must be greater than 0")
+        self.trajectory_time_from_start_sec = 1.0 / self.teleop_rate_hz
 
     def _matrix_from_parameter(self, name: str) -> np.ndarray:
         values = np.asarray(list(self.get_parameter(name).value), dtype=np.float64)

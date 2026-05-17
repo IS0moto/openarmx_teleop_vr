@@ -147,7 +147,7 @@ ros2 launch openarmx_teleop_vr teleop_vr.launch.py
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
 | `urdf_path` | 由 launch 注入 | 机器人 URDF 路径 |
-| `teleop_rate_hz` | `20.0` | 控制循环频率，单位 Hz |
+| `teleop_rate_hz` | `30.0` | 控制循环频率，单位 Hz |
 | `grip_threshold` | `0.5` | 握把使能阈值 |
 | `max_step_deg` | `2.0` | 慢速模式每周期最大关节步进角 |
 | `fast_max_step_deg` | `15.0` | 快速模式每周期最大关节步进角 |
